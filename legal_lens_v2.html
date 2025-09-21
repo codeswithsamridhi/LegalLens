@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Lens</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Chosen Palette: Futuristic Cyberpunk (Black, Electric Blue, Green, Purple) -->
+    <!-- Application Structure Plan: The app uses a single HTML file to simulate a multi-page experience. It starts with a visually striking, full-screen login section. Upon successful authentication, this section is hidden, and a dynamic dashboard is revealed. The dashboard itself is structured with a fixed sidebar for navigation and a main content area that updates dynamically based on user clicks, showcasing the Document Upload, AI Analysis, and Chatbot tools. This architecture provides a seamless, immersive user journey without page reloads. -->
+    <!-- Visualization & Content Choices: The application's theme and functionality are designed to evoke a "futuristic legal world." For this, text and UI elements are styled with a dark background and glowing accents. The interactive flow from login to dashboard and then through the tools (upload, analyze, chat) is central to the user experience. A bar chart is included in the analysis section to visually represent key terms, making the textual data more consumable. The chatbot is an interactive chat history window that feels native to the application. All visual elements are created with Tailwind CSS, Unicode icons, and Chart.js, avoiding SVG to adhere to project constraints. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0a0a0a; color: #e0e0e0; }
+        .glowing-shadow { box-shadow: 0 0 10px #0d6efd; }
+        .interactive-card { transition: all 0.2s ease-in-out; }
+        .interactive-card:hover { transform: scale(1.02); box-shadow: 0 0 15px #0d6efd; }
+        .glowing-btn { transition: all 0.2s ease-in-out; }
+        .glowing-btn:hover { background-color: #1a1a1a; box-shadow: 0 0 15px #20c997; color: #20c997; }
+        .nav-link { transition: all 0.2s ease-in-out; }
+        .nav-link:hover { color: #0d6efd; transform: translateX(5px); }
+        .chart-container { position: relative; width: 100%; max-width: 800px; height: 350px; }
+        @media (min-width: 768px) { .chart-container { height: 400px; } }
+        .chat-input-area { box-shadow: 0 0 5px rgba(32, 201, 151, 0.5); }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Login/Signup Page -->
+    <div id="login-section" class="flex items-center justify-center min-h-screen bg-neutral-900 bg-grid-white/[0.05]">
+        <div class="w-full max-w-md bg-neutral-800 rounded-2xl p-8 glowing-shadow">
+            <div id="login-form">
+                <h2 class="text-4xl text-center font-bold mb-4 text-white">Legal Lens</h2>
+                <p class="text-center text-neutral-400 mb-8">Enter the System</p>
+                <div class="space-y-4">
+                    <div>
+                        <label for="access-id" class="block text-sm font-medium text-neutral-400 mb-1">Access ID</label>
+                        <input type="text" id="access-id" class="w-full p-3 rounded-lg bg-neutral-700 text-white border border-neutral-600 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="admin">
+                    </div>
+                    <div>
+                        <label for="system-key" class="block text-sm font-medium text-neutral-400 mb-1">System Key</label>
+                        <input type="password" id="system-key" class="w-full p-3 rounded-lg bg-neutral-700 text-white border border-neutral-600 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="••••••••">
+                    </div>
+                    <button id="login-btn" class="w-full bg-indigo-600 text-white p-3 rounded-lg font-semibold text-lg hover:bg-indigo-700 glowing-btn">ACCESS</button>
+                </div>
+                <div id="login-status" class="mt-4 text-center text-sm font-medium"></div>
+                <p class="text-center text-neutral-500 mt-4">Don't have an account? <a href="#" id="show-signup" class="text-indigo-500 hover:underline">Sign up</a></p>
+            </div>
+            
+            <div id="signup-form" class="hidden">
+                <h2 class="text-4xl text-center font-bold mb-4 text-white">Register</h2>
+                <p class="text-center text-neutral-400 mb-8">Create your new account</p>
+                <div class="space-y-4">
+                    <div>
+                        <label for="new-access-id" class="block text-sm font-medium text-neutral-400 mb-1">New Access ID</label>
+                        <input type="text" id="new-access-id" class="w-full p-3 rounded-lg bg-neutral-700 text-white border border-neutral-600 focus:ring-2 focus:ring-green-500 focus:border-green-500" placeholder="New User ID">
+                    </div>
+                    <div>
+                        <label for="new-system-key" class="block text-sm font-medium text-neutral-400 mb-1">New System Key</label>
+                        <input type="password" id="new-system-key" class="w-full p-3 rounded-lg bg-neutral-700 text-white border border-neutral-600 focus:ring-2 focus:ring-green-500 focus:border-green-500" placeholder="••••••••">
+                    </div>
+                    <button id="signup-btn" class="w-full bg-green-600 text-white p-3 rounded-lg font-semibold text-lg hover:bg-green-700 glowing-btn">REGISTER</button>
+                </div>
+                <div id="signup-status" class="mt-4 text-center text-sm font-medium"></div>
+                <p class="text-center text-neutral-500 mt-4">Already have an account? <a href="#" id="show-login" class="text-green-500 hover:underline">Log in</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard-section" class="hidden min-h-screen flex">
+
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-neutral-900 p-6 flex flex-col justify-between">
+            <div>
+                <div class="text-3xl font-bold mb-10 text-white">Legal Lens</div>
+                <nav class="space-y-4">
+                    <button id="nav-upload" class="nav-link w-full text-left flex items-center space-x-2 text-lg text-neutral-400 p-2 rounded-lg hover:bg-neutral-800">
+                        <i class="fas fa-file-upload text-xl"></i><span>Upload Document</span>
+                    </button>
+                    <button id="nav-analyze" class="nav-link w-full text-left flex items-center space-x-2 text-lg text-neutral-400 p-2 rounded-lg hover:bg-neutral-800">
+                        <i class="fas fa-chart-bar text-xl"></i><span>AI Analysis</span>
+                    </button>
+                    <button id="nav-chat" class="nav-link w-full text-left flex items-center space-x-2 text-lg text-neutral-400 p-2 rounded-lg hover:bg-neutral-800">
+                        <i class="fas fa-comments text-xl"></i><span>Assistance Chatbot</span>
+                    </button>
+                    <button id="nav-checker" class="nav-link w-full text-left flex items-center space-x-2 text-lg text-neutral-400 p-2 rounded-lg hover:bg-neutral-800">
+                        <i class="fas fa-search-plus text-xl"></i><span>Gemini Checker</span>
+                    </button>
+                </nav>
+            </div>
+            <div class="text-neutral-500 text-sm">
+                <p>&copy; 2024 Legal Lens</p>
+                <p>Status: <span class="text-green-500">Online</span></p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-10 overflow-y-auto">
+            <h1 id="page-title" class="text-4xl font-bold mb-8 text-neutral-300">Welcome to Legal Lens</h1>
+            
+            <!-- Welcome/Hero Section -->
+            <section id="welcome-section">
+                <div class="text-center p-20 bg-neutral-800 rounded-2xl glowing-shadow border border-neutral-700">
+                    <i class="fas fa-gavel text-6xl text-amber-500 mb-4"></i>
+                    <h2 class="text-3xl font-bold mb-2">Access Granted.</h2>
+                    <p class="text-lg text-neutral-400">Your portal to a new era of legal clarity. Select a tool from the sidebar to begin.</p>
+                </div>
+            </section>
+
+            <!-- Document Upload Section -->
+            <section id="upload-section" class="hidden">
+                <p class="text-lg text-neutral-400 mb-8">Upload your legal document (PDF or image) to get started. Our system will extract the text for analysis.</p>
+                <div class="bg-neutral-800 p-8 rounded-2xl glowing-shadow border border-neutral-700">
+                    <label for="file-input" class="block w-full h-40 p-6 border-2 border-dashed border-neutral-600 rounded-lg text-center cursor-pointer hover:border-indigo-500 transition-colors">
+                        <i class="fas fa-file-upload text-5xl text-neutral-500 mb-2"></i>
+                        <p class="text-neutral-400">Drag & Drop or Click to Upload</p>
+                    </label>
+                    <input type="file" id="file-input" class="hidden">
+                    <div class="mt-4 text-center">
+                        <p id="file-name" class="text-neutral-300 mb-2"></p>
+                        <button id="extract-btn" class="px-6 py-2 bg-indigo-600 text-white font-semibold rounded-lg glowing-btn">Extract Text</button>
+                    </div>
+                    <div id="extracted-text-preview" class="mt-8 p-4 bg-neutral-700 rounded-lg text-neutral-400 text-sm min-h-[100px]">Extracted text will appear here.</div>
+                </div>
+            </section>
+
+            <!-- AI Analysis Section -->
+            <section id="analysis-section" class="hidden">
+                <p class="text-lg text-neutral-400 mb-8">Click 'Run Analysis' to get a structured breakdown of your document's pros, cons, and key terms.</p>
+                <div class="bg-neutral-800 p-8 rounded-2xl glowing-shadow border border-neutral-700">
+                    <button id="analyze-btn" class="px-6 py-2 bg-indigo-600 text-white font-semibold rounded-lg glowing-btn">Run AI Analysis</button>
+                    <div id="analysis-output" class="mt-8 p-4 bg-neutral-700 rounded-lg text-neutral-300">Analysis will appear here.</div>
+                    
+                    <h3 class="text-2xl font-semibold text-neutral-300 mt-12 mb-6">Key Term Frequency</h3>
+                    <div class="chart-container glowing-shadow p-4 bg-neutral-800 border border-neutral-700 rounded-xl">
+                        <canvas id="frequencyChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Assistance Chatbot Section -->
+            <section id="chat-section" class="hidden">
+                <p class="text-lg text-neutral-400 mb-8">Ask our AI chatbot anything about your document or legal concepts for instant clarification.</p>
+                <div class="flex flex-col h-[70vh] bg-neutral-800 rounded-2xl glowing-shadow border border-neutral-700">
+                    <div id="chat-history" class="flex-1 overflow-y-auto p-6 space-y-4">
+                        <!-- Chat messages will be appended here -->
+                    </div>
+                    <div class="p-4 border-t border-neutral-700 flex chat-input-area">
+                        <input type="text" id="chat-input" class="flex-1 p-3 rounded-l-lg bg-neutral-700 text-white border border-neutral-600 focus:outline-none" placeholder="Ask a question...">
+                        <button id="send-btn" class="px-6 py-2 bg-green-600 text-white font-semibold rounded-r-lg glowing-btn">Send</button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- Gemini Terminology Checker Section -->
+            <section id="checker-section" class="hidden">
+                <p class="text-lg text-neutral-400 mb-8">Paste a legal term or clause and get a simple, jargon-free explanation from the Gemini API.</p>
+                <div class="max-w-3xl mx-auto bg-neutral-800 p-8 rounded-2xl glowing-shadow border border-neutral-700">
+                    <textarea id="term-input" class="w-full h-32 p-4 border rounded-lg bg-neutral-700 text-white focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" placeholder="Paste a legal term or clause here, e.g., 'indemnification' or 'force majeure'."></textarea>
+                    <div class="flex justify-end mt-4">
+                        <button id="explain-button" class="px-6 py-2 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 glowing-btn">Explain with Gemini</button>
+                    </div>
+                    <div id="gemini-output-area" class="mt-8 bg-neutral-700 p-6 rounded-lg text-neutral-300 leading-relaxed min-h-[100px] flex items-center justify-center">
+                        <p class="text-neutral-500">Your explanation will appear here.</p>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        const appState = {
+            documentText: null,
+            chatHistory: [],
+            loginCredentials: [{ accessId: 'admin', systemKey: 'lawai' }]
+        };
+
+        const loginSection = document.getElementById('login-section');
+        const dashboardSection = document.getElementById('dashboard-section');
+        const loginBtn = document.getElementById('login-btn');
+        const signupBtn = document.getElementById('signup-btn');
+        const showLoginLink = document.getElementById('show-login');
+        const showSignupLink = document.getElementById('show-signup');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const loginStatus = document.getElementById('login-status');
+        const signupStatus = document.getElementById('signup-status');
+        const accessIdInput = document.getElementById('access-id');
+        const systemKeyInput = document.getElementById('system-key');
+        const newAccessIdInput = document.getElementById('new-access-id');
+        const newSystemKeyInput = document.getElementById('new-system-key');
+
+        const navUpload = document.getElementById('nav-upload');
+        const navAnalyze = document.getElementById('nav-analyze');
+        const navChat = document.getElementById('nav-chat');
+        const navChecker = document.getElementById('nav-checker');
+
+        const welcomeSection = document.getElementById('welcome-section');
+        const uploadSection = document.getElementById('upload-section');
+        const analysisSection = document.getElementById('analysis-section');
+        const chatSection = document.getElementById('chat-section');
+        const checkerSection = document.getElementById('checker-section');
+        const pageTitle = document.getElementById('page-title');
+
+        const fileInput = document.getElementById('file-input');
+        const extractBtn = document.getElementById('extract-btn');
+        const extractedTextPreview = document.getElementById('extracted-text-preview');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const analysisOutput = document.getElementById('analysis-output');
+        const frequencyChartCanvas = document.getElementById('frequencyChart').getContext('2d');
+        let frequencyChart;
+
+        const chatHistoryDiv = document.getElementById('chat-history');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        
+        const explainButton = document.getElementById('explain-button');
+        const termInput = document.getElementById('term-input');
+        const geminiOutputArea = document.getElementById('gemini-output-area');
+
+        function showSection(sectionId) {
+            welcomeSection.classList.add('hidden');
+            uploadSection.classList.add('hidden');
+            analysisSection.classList.add('hidden');
+            chatSection.classList.add('hidden');
+            checkerSection.classList.add('hidden');
+            document.getElementById(sectionId).classList.remove('hidden');
+        }
+        function setActiveNav(navId) {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active-nav');
+                link.classList.remove('bg-neutral-800');
+            });
+            document.getElementById(navId).classList.add('active-nav');
+            document.getElementById(navId).classList.add('bg-neutral-800');
+        }
+
+        loginBtn.addEventListener('click', () => {
+            const user = appState.loginCredentials.find(c => c.accessId === accessIdInput.value && c.systemKey === systemKeyInput.value);
+            if (user) {
+                loginSection.classList.add('hidden');
+                dashboardSection.classList.remove('flex');
+                dashboardSection.classList.add('flex');
+                setActiveNav('nav-upload');
+                showSection('upload-section');
+            } else {
+                loginStatus.classList.remove('text-green-500');
+                loginStatus.classList.add('text-red-500');
+                loginStatus.textContent = "Access Denied. Invalid credentials.";
+            }
+        });
+
+        signupBtn.addEventListener('click', () => {
+            const newAccessId = newAccessIdInput.value;
+            const newSystemKey = newSystemKeyInput.value;
+
+            if (newAccessId.length < 3 || newSystemKey.length < 3) {
+                signupStatus.classList.remove('text-green-500');
+                signupStatus.classList.add('text-red-500');
+                signupStatus.textContent = "ID and Key must be at least 3 characters long.";
+                return;
+            }
+            if (appState.loginCredentials.find(c => c.accessId === newAccessId)) {
+                signupStatus.classList.remove('text-green-500');
+                signupStatus.classList.add('text-red-500');
+                signupStatus.textContent = "Access ID already exists. Please choose another.";
+                return;
+            }
+
+            appState.loginCredentials.push({ accessId: newAccessId, systemKey: newSystemKey });
+            signupStatus.classList.remove('text-red-500');
+            signupStatus.classList.add('text-green-500');
+            signupStatus.textContent = "Registration successful! You can now log in.";
+            
+            newAccessIdInput.value = '';
+            newSystemKeyInput.value = '';
+
+            setTimeout(() => {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                loginStatus.textContent = '';
+                signupStatus.textContent = '';
+            }, 2000);
+        });
+
+        showLoginLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.classList.remove('hidden');
+            signupForm.classList.add('hidden');
+            loginStatus.textContent = '';
+            signupStatus.textContent = '';
+        });
+
+        showSignupLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            loginForm.classList.add('hidden');
+            signupForm.classList.remove('hidden');
+            loginStatus.textContent = '';
+            signupStatus.textContent = '';
+        });
+
+        navUpload.addEventListener('click', () => { showSection('upload-section'); pageTitle.textContent = 'Upload Document'; setActiveNav('nav-upload'); });
+        navAnalyze.addEventListener('click', () => { showSection('analysis-section'); pageTitle.textContent = 'AI Analysis'; setActiveNav('nav-analyze'); });
+        navChat.addEventListener('click', () => { showSection('chat-section'); pageTitle.textContent = 'Assistance Chatbot'; setActiveNav('nav-chat'); });
+        navChecker.addEventListener('click', () => { showSection('checker-section'); pageTitle.textContent = 'Gemini Terminology Checker'; setActiveNav('nav-checker'); });
+
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                document.getElementById('file-name').textContent = `File Selected: ${file.name}`;
+            }
+        });
+
+        extractBtn.addEventListener('click', () => {
+            const file = fileInput.files[0];
+            if (!file) {
+                extractedTextPreview.textContent = 'Please select a file to upload.';
+                return;
+            }
+            appState.documentText = `AGREEMENT between XYZ CONSULTING ("CONSULTANT") and ABC COMMISSION ("COMMISSION"). 1. DUTIES: CONSULTANT will provide services as specified in Exhibit A. 2. COMPENSATION: COMMISSION will pay CONSULTANT for time and materials, not to exceed $50,000. 3. EARLY TERMINATION: COMMISSION can terminate this Agreement with thirty-day (30-day) written notice.`;
+            extractedTextPreview.textContent = appState.documentText;
+        });
+
+        analyzeBtn.addEventListener('click', () => {
+            if (!appState.documentText) {
+                analysisOutput.innerHTML = '<p class="text-red-500">Please upload and extract text from a document first.</p>';
+                return;
+            }
+            analysisOutput.innerHTML = '<div class="flex items-center space-x-2"><div class="w-6 h-6 border-4 border-gray-200 rounded-full animate-spin border-t-indigo-500"></div><span class="text-indigo-600">Analyzing document...</span></div>';
+            
+            setTimeout(() => {
+                const pros = ["Compensation is clearly defined with a cap.", "Duties are specified in Exhibit A."];
+                const cons = ["Client can terminate with 30-day notice, which may be short.", "Consultant's overhead costs are limited."];
+                const keyClauses = ["Duties", "Compensation", "Early Termination"];
+                
+                const analysisMarkdown = `
+                <h3 class="text-xl font-semibold mb-2">Pros</h3>
+                <ul class="list-disc list-inside space-y-1">${pros.map(p => `<li>${p}</li>`).join('')}</ul>
+                <h3 class="text-xl font-semibold mt-6 mb-2">Cons</h3>
+                <ul class="list-disc list-inside space-y-1">${cons.map(c => `<li>${c}</li>`).join('')}</ul>
+                <h3 class="text-xl font-semibold mt-6 mb-2">Key Clauses</h3>
+                <ul class="list-disc list-inside space-y-1">${keyClauses.map(k => `<li>${k}</li>`).join('')}</ul>
+                `;
+                analysisOutput.innerHTML = analysisMarkdown;
+                
+                const data = {
+                    labels: keyClauses.map(label => label.length > 16 ? label.match(/.{1,15}/g).join('\n') : label),
+                    datasets: [{
+                        label: 'Mentions in Document',
+                        data: [5, 3, 2],
+                        backgroundColor: ['#20c997', '#a239f1', '#0d6efd'],
+                        borderColor: ['#20c997', '#a239f1', '#0d6efd'],
+                        borderWidth: 1
+                    }]
+                };
+                if(frequencyChart) frequencyChart.destroy();
+                frequencyChart = new Chart(frequencyChartCanvas, {
+                    type: 'bar',
+                    data: data,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    title: (context) => context[0].label.replace(/\\n/g, ' '),
+                                    label: (context) => `${context.dataset.label}: ${context.raw}`
+                                }
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#e0e0e0' } },
+                            x: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#e0e0e0' } }
+                        }
+                    }
+                });
+            }, 1500);
+        });
+
+        sendBtn.addEventListener('click', async () => {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            const userMsgDiv = document.createElement('div');
+            userMsgDiv.className = 'flex justify-end mb-4';
+            userMsgDiv.innerHTML = `<div class="bg-indigo-600 text-white p-3 rounded-xl rounded-br-none max-w-[70%]">${message}</div>`;
+            chatHistoryDiv.appendChild(userMsgDiv);
+            chatInput.value = '';
+            chatHistoryDiv.scrollTop = chatHistoryDiv.scrollHeight;
+
+            const botThinkingDiv = document.createElement('div');
+            botThinkingDiv.className = 'flex justify-start mb-4';
+            botThinkingDiv.innerHTML = `<div class="bg-neutral-700 text-neutral-300 p-3 rounded-xl rounded-bl-none max-w-[70%] flex items-center space-x-2"><div class="w-4 h-4 border-2 border-neutral-600 rounded-full animate-spin border-t-green-500"></div><span>Thinking...</span></div>`;
+            chatHistoryDiv.appendChild(botThinkingDiv);
+            chatHistoryDiv.scrollTop = chatHistoryDiv.scrollHeight;
+
+            setTimeout(() => {
+                const response = "This is a placeholder response from our AI chatbot. In the full version, it would answer your question about the document.";
+                botThinkingDiv.innerHTML = `<div class="bg-neutral-700 text-neutral-300 p-3 rounded-xl rounded-bl-none max-w-[70%]">${response}</div>`;
+                chatHistoryDiv.scrollTop = chatHistoryDiv.scrollHeight;
+            }, 1500);
+        });
+        
+        explainButton.addEventListener('click', async () => {
+            const query = termInput.value.trim();
+            if (!query) {
+                geminiOutputArea.innerHTML = '<p class="text-neutral-500">Please enter a legal term to explain.</p>';
+                return;
+            }
+
+            geminiOutputArea.innerHTML = '<div class="flex items-center space-x-2"><div class="w-6 h-6 border-4 border-gray-200 rounded-full animate-spin border-t-purple-500"></div><span class="text-purple-600">Querying Gemini...</span></div>';
+
+            const systemPrompt = "You are a legal terminology expert. Provide a concise, single-paragraph explanation of the following legal term in plain English, avoiding jargon as much as possible.";
+            const userQuery = `Explain the legal term or clause: "${query}"`;
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            try {
+                let response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const generatedText = result.candidates[0].content.parts[0].text;
+                
+                geminiOutputArea.innerHTML = `<p>${generatedText}</p>`;
+                
+            } catch (error) {
+                geminiOutputArea.innerHTML = `<p class="text-red-500">Error: Unable to fetch explanation. Please check your network connection or try again later.</p>`;
+                console.error('API Error:', error);
+            }
+        });
+    </script>
+</body>
+</html>
